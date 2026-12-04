@@ -1,0 +1,43 @@
+% Results. Every number in the paper's Results section comes from here.
+
+% (a) Editor check: base draft vs. its Opus 4.8 edit, blind, one reader
+\newcommand{\EditorCheckWins}{10}         % pairs where the edit was preferred
+\newcommand{\EditorCheckCI}{[0.59, 1.00]}           % 95% Clopper--Pearson interval, e.g. [0.44, 0.97]
+
+% (b) Primary contrast: anchored arm vs. standard arm, blind, one reader
+\newcommand{\AnchoredWins}{6}
+\newcommand{\StandardWins}{5}
+\newcommand{\ContrastCI}{[0.23, 0.83]}              % 95% Clopper--Pearson interval for the anchored win rate
+\newcommand{\ContrastP}{0.50}               % one-sided exact binomial p-value against 1/2
+
+% (c) Training diagnostics
+\newcommand{\StepsStd}{8}                % gradient steps actually completed, standard arm
+\newcommand{\StepsAnch}{8}               % gradient steps actually completed, anchored arm
+\newcommand{\KLStd}{29.4 and 24.8}                   % final KL estimate from the start, standard arm
+\newcommand{\KLAnch}{48.4 and 51.5}                  % final KL estimate from the start, anchored arm
+
+% Held-out outputs
+\newcommand{\LenBase}{204}                 % mean words per held-out output
+\newcommand{\LenStd}{144 and 152}
+\newcommand{\LenAnch}{130 and 129}
+\newcommand{\EditShareBase}{0.15}           % mean share of words the editor changes
+\newcommand{\EditShareStd}{0.13 and 0.15}
+\newcommand{\EditShareAnch}{0.14 and 0.19}
+
+\newcommand{\AbstractResult}{In a blind reading, I preferred the editor's revisions to the starting model's drafts in \EditorCheckWins{} of \EditorCheckN{} pairs. On new requests, I preferred the seed-0 anchored model to the starting model in 11 of 12 pairs. Against the standard model, the anchored model won \AnchoredWins{} pairs, lost \StandardWins{}, and tied once. With the second training seed, the anchored model won \RepWins{} pairs and lost \RepLosses{}. On a separate probe of fixed texts, both anchored models lowered the drafts' mean log-probability per token more than they lowered the revisions'.}
+
+\newcommand{\PrimaryVotesSentence}{In the primary comparison I chose the anchored model in \AnchoredWins{} pairs and the standard model in \StandardWins{}, with one tie. The anchored win rate among the \ContrastDecided{} decided pairs had a 95\% interval of \ContrastCI{} (one-sided exact binomial $p=\ContrastP{}$), short of the planned success criterion. Against the starting checkpoint, I chose the anchored model in 11 of 12 pairs (one-sided $p=0.003$). I did not compare the standard model with the starting checkpoint. With the second training seed, I chose the anchored model in \RepWins{} pairs and the standard model in \RepLosses{} (95\% interval \RepCI{} for the anchored win rate).}
+
+\newcommand{\ShorterEC}{10 of 11}
+\newcommand{\ContrastTies}{1}
+\newcommand{\ContrastDecided}{11}
+\newcommand{\ContrastUnread}{0}
+\newcommand{\ShorterPrimary}{9 of 11}
+\newcommand{\ShorterRep}{9 of 12}
+
+
+
+\newcommand{\ShorterBase}{12 of 12}
+\newcommand{\RepWins}{8}
+\newcommand{\RepLosses}{4}
+\newcommand{\RepCI}{[0.35, 0.90]}

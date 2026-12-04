@@ -1,0 +1,368 @@
+{
+ "training": {
+  "run1/standard": {
+   "steps": 16,
+   "skipped": 0,
+   "final_kl_est": 47.873135566711426,
+   "judge_pairs": 512,
+   "judge_bad_pairs": 0,
+   "judge_flips": 90,
+   "unfinished_rollouts": 54,
+   "judge_cost_usd": 46.63,
+   "edit_cost_usd": 0,
+   "dpo_loss_first_last": [
+    null,
+    null
+   ],
+   "steps_skipped_detail": [],
+   "gradnorm_grpo_step1": null,
+   "gradnorm_lam_dpo_step1": null,
+   "kl_est_step8": 29.351738929748535
+  },
+  "run1/anchored": {
+   "steps": 16,
+   "skipped": 0,
+   "final_kl_est": 112.0336127281189,
+   "judge_pairs": 512,
+   "judge_bad_pairs": 1,
+   "judge_flips": 71,
+   "unfinished_rollouts": 71,
+   "judge_cost_usd": 45.86,
+   "edit_cost_usd": 23.31,
+   "dpo_loss_first_last": [
+    0.6931471824645996,
+    0.5076502775773406
+   ],
+   "steps_skipped_detail": [],
+   "gradnorm_grpo_step1": 0.2714245915412903,
+   "gradnorm_lam_dpo_step1": 0.2945941984653473,
+   "kl_est_step8": 48.42121601104736
+  },
+  "run2/standard": {
+   "steps": 8,
+   "skipped": 0,
+   "final_kl_est": 24.77797508239746,
+   "judge_pairs": 256,
+   "judge_bad_pairs": 0,
+   "judge_flips": 48,
+   "unfinished_rollouts": 23,
+   "judge_cost_usd": 22.41,
+   "edit_cost_usd": 0,
+   "dpo_loss_first_last": [
+    null,
+    null
+   ],
+   "steps_skipped_detail": [],
+   "gradnorm_grpo_step1": null,
+   "gradnorm_lam_dpo_step1": null
+  },
+  "run2/anchored": {
+   "steps": 8,
+   "skipped": 0,
+   "final_kl_est": 51.472630739212036,
+   "judge_pairs": 256,
+   "judge_bad_pairs": 0,
+   "judge_flips": 42,
+   "unfinished_rollouts": 23,
+   "judge_cost_usd": 21.92,
+   "edit_cost_usd": 10.59,
+   "dpo_loss_first_last": [
+    0.6931471824645996,
+    0.537202793173492
+   ],
+   "steps_skipped_detail": [],
+   "gradnorm_grpo_step1": 0.26711219549179077,
+   "gradnorm_lam_dpo_step1": 0.2658534049987793
+  }
+ },
+ "heldout_words": {
+  "run1/standard": 143.7,
+  "run1x/standard": 178.3,
+  "run1/anchored": 130.1,
+  "run1x/anchored": 133.4,
+  "run2/standard": 152.3,
+  "run2/anchored": 128.9,
+  "base": 204.0
+ },
+ "votes": {
+  "editorcheck": {
+   "n_voted": 11,
+   "n_pairs": 11,
+   "wins": {
+    "edit": 10,
+    "base": 1
+   },
+   "chose_shorter": [
+    10,
+    11
+   ],
+   "edit_share_of_decided": [
+    10,
+    11,
+    0.587,
+    0.998
+   ],
+   "base_share_of_decided": [
+    1,
+    11,
+    0.002,
+    0.413
+   ]
+  },
+  "contrast_seed0": {
+   "n_voted": 12,
+   "n_pairs": 12,
+   "wins": {
+    "standard": 5,
+    "anchored": 6,
+    "tie": 1
+   },
+   "chose_shorter": [
+    9,
+    11
+   ],
+   "standard_share_of_decided": [
+    5,
+    11,
+    0.167,
+    0.766
+   ],
+   "anchored_share_of_decided": [
+    6,
+    11,
+    0.234,
+    0.833
+   ]
+  },
+  "contrast_seed1": {
+   "n_voted": 12,
+   "n_pairs": 12,
+   "wins": {
+    "anchored": 8,
+    "standard": 4
+   },
+   "chose_shorter": [
+    9,
+    12
+   ],
+   "anchored_share_of_decided": [
+    8,
+    12,
+    0.349,
+    0.901
+   ],
+   "standard_share_of_decided": [
+    4,
+    12,
+    0.099,
+    0.651
+   ]
+  }
+ },
+ "probe": {
+  "run1/standard": {
+   "d_logp_per_tok_draft": -0.1192,
+   "d_logp_per_tok_edit": -0.0759,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  },
+  "run1/anchored": {
+   "d_logp_per_tok_draft": -0.4085,
+   "d_logp_per_tok_edit": -0.0718,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  },
+  "run1/anchored_nll": {
+   "d_logp_per_tok_draft": -0.5108,
+   "d_logp_per_tok_edit": -0.1495,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  },
+  "run1x/standard": {
+   "d_logp_per_tok_draft": -0.0802,
+   "d_logp_per_tok_edit": -0.0268,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  },
+  "run1x/anchored": {
+   "d_logp_per_tok_draft": -0.6443,
+   "d_logp_per_tok_edit": -0.2376,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  },
+  "run2/standard": {
+   "d_logp_per_tok_draft": -0.1275,
+   "d_logp_per_tok_edit": -0.0284,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  },
+  "run2/anchored": {
+   "d_logp_per_tok_draft": -0.4295,
+   "d_logp_per_tok_edit": -0.0887,
+   "pairs_where_edit_gained_more": [
+    11,
+    11
+   ]
+  }
+ },
+ "editshare": {
+  "base": {
+   "n": 11,
+   "mean_share_changed": 0.1542,
+   "per_output": [
+    0.127,
+    0.017,
+    0.184,
+    0.122,
+    0.046,
+    0.11,
+    0.151,
+    0.33,
+    0.254,
+    0.231,
+    0.125
+   ],
+   "cost_usd": 0.43
+  },
+  "run1/standard": {
+   "n": 12,
+   "mean_share_changed": 0.1292,
+   "per_output": [
+    0.116,
+    0.0,
+    0.142,
+    0.112,
+    0.07,
+    0.024,
+    0.173,
+    0.281,
+    0.128,
+    0.13,
+    0.115,
+    0.259
+   ],
+   "cost_usd": 0.4
+  },
+  "run1/anchored": {
+   "n": 11,
+   "mean_share_changed": 0.1444,
+   "per_output": [
+    0.0,
+    0.118,
+    0.039,
+    0.521,
+    0.132,
+    0.0,
+    0.493,
+    0.083,
+    0.04,
+    0.103,
+    0.06
+   ],
+   "cost_usd": 0.29
+  },
+  "run2/standard": {
+   "n": 12,
+   "mean_share_changed": 0.1518,
+   "per_output": [
+    0.24,
+    0.065,
+    0.16,
+    0.121,
+    0.09,
+    0.017,
+    0.145,
+    0.321,
+    0.279,
+    0.119,
+    0.033,
+    0.231
+   ],
+   "cost_usd": 0.41
+  },
+  "run2/anchored": {
+   "n": 11,
+   "mean_share_changed": 0.188,
+   "per_output": [
+    0.119,
+    0.008,
+    0.032,
+    0.076,
+    0.158,
+    0.101,
+    0.379,
+    0.456,
+    0.036,
+    0.185,
+    0.518
+   ],
+   "cost_usd": 0.28
+  },
+  "run1x/standard": {
+   "n": 11,
+   "mean_share_changed": 0.1633,
+   "per_output": [
+    0.124,
+    0.022,
+    0.042,
+    0.109,
+    0.11,
+    0.211,
+    0.565,
+    0.163,
+    0.076,
+    0.105,
+    0.27
+   ],
+   "cost_usd": 0.38
+  },
+  "run1x/anchored": {
+   "n": 11,
+   "mean_share_changed": 0.1477,
+   "per_output": [
+    0.029,
+    0.051,
+    0.017,
+    0.072,
+    0.071,
+    0.08,
+    0.137,
+    0.799,
+    0.116,
+    0.061,
+    0.192
+   ],
+   "cost_usd": 0.3
+  },
+  "run1/anchored_nll": {
+   "n": 11,
+   "mean_share_changed": 0.2444,
+   "per_output": [
+    0.2,
+    0.0,
+    0.011,
+    0.475,
+    0.203,
+    0.194,
+    0.267,
+    0.389,
+    0.084,
+    0.269,
+    0.596
+   ],
+   "cost_usd": 0.25
+  }
+ }
+}

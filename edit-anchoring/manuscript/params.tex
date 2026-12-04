@@ -1,0 +1,33 @@
+% Study settings. Change a number here and it changes everywhere in main.tex.
+% Policy and optimization
+\newcommand{\PolicyModel}{Qwen3.5-9B}
+\newcommand{\LoraRank}{32}
+\newcommand{\LoraAlpha}{64}
+\newcommand{\LearningRate}{10^{-4}}        % used inside math mode
+\newcommand{\PromptsPerStep}{4}
+\newcommand{\GroupSize}{8}
+\newcommand{\RolloutsPerStep}{32}           % = PromptsPerStep x GroupSize
+\newcommand{\NumSteps}{8}                % planned: about 10--12 per arm
+\newcommand{\SamplingTemp}{1.0}            % rollout sampling temperature
+\newcommand{\MaxNewTokens}{640}            % generation cap in tokens
+\newcommand{\Seed}{0}
+\newcommand{\GpuType}{B200}
+
+% Reward and anchor
+\newcommand{\JudgeModel}{Claude Opus 5.5}
+\newcommand{\JudgeEffort}{medium}
+\newcommand{\JudgeCallsPerStep}{64}         % 8 pairs x 2 orders x 4 groups
+\newcommand{\EditorModel}{Claude Opus 4.8}
+\newcommand{\DpoBeta}{0.1}
+\newcommand{\DpoLambda}{0.05}
+
+% Data
+\newcommand{\NumTrainPrompts}{32}         % size of the training prompt pool
+\newcommand{\NumEvalPrompts}{12}          % held-out prompts each system answered
+
+% Blind reading
+\newcommand{\EditorCheckN}{11}            % base-vs-edit pairs read
+\newcommand{\ContrastN}{12}               % anchored-vs-standard pairs read (about 10)
+\newcommand{\ContrastMinWins}{10}         % smallest win count whose 95% exact interval excludes 1/2 (9 if ContrastN = 10)
+
+\newcommand{\RepoURL}{https://github.com/kyan-yang/CS-329}

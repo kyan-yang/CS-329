@@ -1,0 +1,6 @@
+# Local tools (Python 3.12). The GPU side runs in Modal image im-0rEYNxh87YVIBl48wA5xBt:
+# vllm==0.34.0, torch==2.14.0+cu130, transformers==5.22.2, peft==0.22.0.
+modal==1.7.0
+anthropic==2.17.0
+matplotlib==3.11.2
+numpy==2.5.5

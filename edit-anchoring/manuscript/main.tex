@@ -1,0 +1,232 @@
+\documentclass{article}
+% Compile with: tectonic -X compile main.tex
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[preprint]{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{url}
+
+% suppress the template's preprint footer
+\makeatletter
+\renewcommand{\@noticestring}{}
+\makeatother
+
+\input{params}
+\input{results}
+
+\title{Edit-Anchored Preference Learning:\\Adding a Stronger Model's Edits to Group-Relative RL for Writing}
+
+\author{Kyan Yang \\ Stanford University \\ \texttt{kyanyang@stanford.edu} \\ \smallskip \texttt{\RepoURL}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a judge ranks a model's own drafts, even the best draft may contain a flaw that all the others share. We tested whether a writer benefits from seeing how an editor would revise each draft. Starting from \PolicyModel{}, we trained two conditions with group relative policy optimization (GRPO): one used the judge's reward alone, and the other added a preference loss favoring each revision over its original. The editor was \EditorModel{}, in place of the editor trained on human revisions that our pre-analysis plan specified. Each condition ran for \NumSteps{} steps at each of two seeds. \AbstractResult{}
+\end{abstract}
+
+\section{Introduction and background}
+
+In the LAMP study, 18 writers trained in Master of Fine Arts programs edited 1,057 paragraphs from GPT-4o, Claude 3.5 Sonnet and Llama 3.1 70B. They found no significant quality difference between the three models. Across all three, they identified clich\'es, unnecessary exposition, overly ornate language, poor sentence structure, vague details, awkward phrasing and inconsistent tense, including repeated phrases like ``a sense of'' and ``hung in the air'' \cite{chakrabarty2025salvaged}. We asked whether training gives models examples of how to correct these shared flaws.
+
+\paragraph{How models are rewarded for writing.} We reviewed the post-training sections of eleven open model families' technical reports (Table~\ref{tab:recipes}). Most rely on a language model to judge open-ended text. Some train the writer to judge its own outputs; others compare outputs in tournaments \cite{dsv4,kimik3,ling2}. Several methods also calculate each output's training signal relative to other outputs from the same model, through group normalization \cite{grpo,glm5}, tournaments \cite{kimik3,ling2}, or comparison with a randomly chosen output from the group \cite{writingzero}. This gives the learner a preference among its own attempts. A revision could show it an alternative that none of those attempts contains. GLM-5's authors describe a similar concern about verbose and formulaic writing, and include expert human responses during general reinforcement learning (RL) \cite{glm5}. They do not report a comparison that isolates the effect of adding those responses.
+
+\begin{table}[t]
+\centering
+\caption{Rewards for open-ended text in the reports we read. The policy is the model being trained; a judge scores its outputs. RM denotes a reward model; a generative reward model (GRM) generates reasoning before scoring. DPO denotes direct preference optimization.}
+\label{tab:recipes}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ll@{\hspace{1.2em}}ll@{}}
+\toprule
+Model & Reward for open-ended text & Model & Reward for open-ended text \\
+\midrule
+DeepSeek-V4 \cite{dsv4} & Rubric GRM; policy is its own judge & Step 3.5 \cite{step35} & Pairwise GRM vs.\ fixed reference; length penalty \\
+Kimi K2 / K3 \cite{kimik3} & Self-critique rubrics; GRM tournament & Mistral Large 4 \cite{mistrallarge4} & LLM judges + reward model + checks \\
+GLM-5 \cite{glm5} & Rules + outcome RM + GRM; human anchors & Ministral 3 \cite{ministral3} & Online DPO with a pairwise reward model \\
+Ling 2.0 \cite{ling2} & GRM round-robin arena with rubrics & Qwen3 \cite{qwen3} & Reference-scored LLM judge; scalar RM \\
+MiniMax-M2 \cite{minimaxm2} & Rubric-based LLM judges & Inkling \cite{inkling} & Rubric grader + claims grader \\
+MiMo-V2.6 \cite{mimov26} & Pointwise rubrics + in-group grading & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Research question.} When a group-relative learner is also shown an edited version of each of its own outputs, and is trained to prefer the edit, does a blind human reader prefer what it writes over what the same learner writes without the edits? Both training conditions began from the same checkpoint, \PolicyModel{}, and shared every training setting except the added loss.
+
+\paragraph{Choice of editor.} We did not train the planned editor on LAMP's expert edits before the experiment. Instead, we prompted \EditorModel{} to line-edit each draft. The experiment therefore tests whether the writer benefits from revisions by a stronger model. Section~\ref{sec:deviations} lists the other changes from the plan.
+
+\paragraph{Preference-learning background.} In RL from preference feedback, a common objective combines expected reward with a Kullback--Leibler (KL) divergence penalty for moving away from a reference policy (Lecture 8). Direct preference optimization (DPO) \cite{dpo} derives a loss from this objective by modeling pairwise preferences with the Bradley--Terry model. Instead of fitting a separate reward model, DPO trains the policy to increase the log odds of the preferred response over the rejected one relative to the same log odds under the reference policy. In our experiment those two responses are an editor's revision and the writer's draft. Neither condition adds an explicit KL penalty to GRPO; we log divergence from the starting policy to track how far each run moves.
+
+\paragraph{Related work.} Chakrabarty et al.\ \cite{chakrabarty2025salvaged} collected 8,035 expert edits in LAMP, each labeled by flaw category, and found that experts ranked drafts edited by a language model above unedited drafts. Their follow-up \cite{chakrabarty2025slop} trained a writing quality reward model (WQRM) by treating each edited text as preferable to its original. WQRM reached 74.3\% accuracy on the authors' Writing Quality benchmark, but the result depends heavily on how the benchmark was labeled. Two of its five sources assign preferences by assumption, without readers comparing the texts. WQRM scores 99.8\% on one source whose labels favor human over AI-generated text, but 51.0\% on the LM Arena source. We therefore do not treat an increase in any automatic score as evidence that writing improved.
+
+\medskip
+
+Writing-Zero \cite{writingzero} trains a writer with a judge that compares pairs of outputs. Its algorithm, BRPO, compares each sampled output, or rollout, with a randomly chosen rollout from the same group. GRPO \cite{grpo} instead subtracts the group's mean reward from each reward and divides by the group's standard deviation. Both methods calculate a relative training signal from the policy's own samples. DPO \cite{dpo} trains on preferred and rejected responses directly, so it can introduce a revision the policy did not generate. The reports we reviewed do not isolate the effect of adding revisions to training that compares a policy's own outputs. Our experiment tests that addition while holding the starting model and the rest of training fixed.
+
+\section{Methods}
+
+\subsection{Why comparisons among a model's outputs may leave shared flaws uncorrected}
+\label{sec:why}
+For a prompt $q$, GRPO samples $G$ outputs $o_1,\dots,o_G$ from the policy before the update, $\pi_{\theta_{old}}$, where $\theta_{old}$ denotes its parameters. A judge assigns reward $r_i$ to output $o_i$. GRPO then assigns every token position $t$ in that output the same advantage, a normalized reward \cite{grpo}:
+$$
+\hat A_{i,t}=\frac{r_i-\mathrm{mean}(\mathbf r)}{\mathrm{std}(\mathbf r)}.
+$$
+Here $\mathbf r=(r_1,\dots,r_G)$ is the group's reward vector; the mean and standard deviation are computed over those $G$ rewards. At the start of an update, the current policy $\pi_\theta$ equals $\pi_{\theta_{old}}$. At that point, clipping does not affect the gradient, and the GRPO objective $\mathcal J_{\mathrm{GRPO}}$ without its KL penalty has gradient
+$$
+\nabla_\theta \mathcal J_{\mathrm{GRPO}}=\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\hat A_{i,t}\,\nabla_\theta\log\pi_\theta(o_{i,t}\mid q,o_{i,<t}).
+$$
+Here $|o_i|$ is the number of tokens in output $o_i$, $o_{i,t}$ is its token at position $t$, and $o_{i,<t}$ is the preceding text. Each token's log-probability gradient is weighted by the output's advantage $\hat A_{i,t}$. Outputs with rewards above the group mean receive positive weights; those below it receive negative weights. If every output contains the same stock phrase, however, the update has no example of a text that avoids it. The model could still learn to omit the phrase through changes that generalize beyond these samples, but no such revision is directly rewarded.
+
+\subsection{Edit anchoring}
+Given prompt $q$ and rollout $o_i$, an editor $E$ produces a revision $e_i=E(q,o_i)$, changing passages it judges flawed and retaining the rest. We treat each revision as the preferred response and its original as the rejected response in a DPO loss \cite{dpo}. The combined loss is
+\begin{gather*}
+\mathcal L(\theta)=-\mathcal J_{\mathrm{GRPO}}(\theta)+\lambda\,\mathcal L_{\mathrm{DPO}}(\theta),\\
+\mathcal L_{\mathrm{DPO}}(\theta)=-\frac{1}{G}\sum_{i=1}^{G}\log\sigma\!\left(\beta\log\frac{\pi_\theta(e_i\mid q)}{\pi_{ref}(e_i\mid q)}-\beta\log\frac{\pi_\theta(o_i\mid q)}{\pi_{ref}(o_i\mid q)}\right).
+\end{gather*}
+Here $\theta$ denotes the writer's parameters, $\pi_\theta$ its current policy, and $\pi_{ref}$ the DPO reference policy, which we fixed to the starting checkpoint, \PolicyModel{}. The sum covers the rollout--revision pairs (in our implementation, all usable pairs in a step's batch); $\sigma$ is the logistic function, $\lambda$ controls the weight of the DPO loss, and $\beta$ is DPO's regularization coefficient. In DPO's notation, our prompt $q$, revision $e_i$ and original $o_i$ correspond to its input $x$, preferred response $y_w$ and rejected response $y_l$. Each $\log\pi(\cdot\mid q)$ is the sum of the token log-probabilities of the whole response.
+
+Tokens before the first edit have identical context in the original and revision, so their log-probability terms cancel. The added loss therefore acts on the first edit and all subsequent text, including unchanged passages whose context differs. If the editor corrects a flaw, the writer trains directly on an example of that correction. Because we edited new rollouts at every step, each preference pair compares a revision with something the writer currently produces.
+
+\paragraph{The editor.} The editor was \EditorModel{} under one fixed line-editing prompt. The prompt names LAMP's seven flaw categories (clich\'e, unnecessary exposition, purple prose, poor sentence structure, lack of specificity, awkward phrasing, and tense inconsistency), tells the editor to rewrite only the passages that show one of them and to leave the rest of the text unchanged, and asks for the full revised text with no commentary. The prompt is in the code release. Whether these edits improve the policy's drafts is an assumption, which the editor check in Section~\ref{sec:eval} tests.
+
+\subsection{Training}
+\textbf{Starting checkpoint.} Both training conditions started from \PolicyModel{} \cite{qwen35}, a released chat model that has already undergone post-training, including RL. The experiment therefore measures the effect of further writing training from the same starting point. We disabled the model's thinking mode, so each rollout is only the text a user would read, and the DPO pair compares two texts of the same kind.
+
+\textbf{Prompts.} Training prompts were \NumTrainPrompts{} real user writing requests drawn from WildChat-1M and LMArena-100k and filtered to requests for short pieces, such as an email, a short explanation, or a brief story. They are left as users wrote them, including typos and missing context. The \NumSteps{}-step runs used each training request once. A disjoint set of \NumEvalPrompts{} requests from the same sources was held out for evaluation; no held-out request shares an identifier or its text with a training request.
+
+\textbf{Standard condition.} Each step sampled \PromptsPerStep{} prompts and $G=\GroupSize{}$ rollouts per prompt, \RolloutsPerStep{} rollouts in all, at temperature \SamplingTemp{} with nucleus sampling at 0.95 and a cap of \MaxNewTokens{} new tokens. A rollout that reached the cap unfinished was judged as it stood. We then took one gradient step on those rollouts. Because the policy that is updated is the policy that sampled, the importance ratio equals 1 and clipping is inactive, so the update is the gradient in Section~\ref{sec:why}, with the loss averaged over all tokens in the batch (a token-level loss, as in OlmoRL \cite{olmo3}) and with no KL penalty on the GRPO term. We trained low-rank adaptation (LoRA) parameters of rank \LoraRank{} (scale $\alpha=\LoraAlpha{}$) on the language model's attention and feed-forward projection layers with AdamW at learning rate $\LearningRate{}$.
+
+\textbf{Reward.} The reward follows the tournament approach of Kimi K3 and Ling 2.0 \cite{kimik3,ling2}. Within each group, every rollout was compared with two group-mates drawn at random. The judge, \JudgeModel{} at \JudgeEffort{} reasoning effort, read the user's request and the two drafts, and answered which draft is better written and more effective for the request and its intended reader, or that the two tie. Its instructions tell it not to favor a draft for length, formatting, or stock phrasing. We judged each pair in both orders to reduce the effect of presentation order. A draft scored 1 for a pair if the judge chose it in both orders, 0 if the judge chose the other draft in both orders, 0.75 or 0.25 if one order gave a winner and the other a tie, and 0.5 if both orders tied or disagreed. A rollout's reward $r_i$ is its mean score over its two comparisons. This costs \JudgeCallsPerStep{} judge calls per step.
+
+\textbf{Anchored condition.} The anchored condition added $\lambda\,\mathcal L_{\mathrm{DPO}}$ with $\beta=\DpoBeta{}$ and $\lambda=\DpoLambda{}$ to the standard condition. Both conditions shared the judge, the prompt pool, the learning rate, the LoRA configuration and the planned number of steps, so the added loss and the editor calls that feed it are the only intended differences. A revision entered the DPO loss only if it passed three checks: its rollout had finished within the token cap, the revision differed from the rollout and ended normally, and the revision was between 0.5 and 1.3 times the rollout's length in words. The DPO loss is averaged over the pairs in the batch that passed. Each condition was trained twice, with sampling seeds 0 and 1 and the same prompt order, each run on one \GpuType{} GPU on Modal. Every run completed \NumSteps{} steps. Seed 0 is the primary run. All runs together, including the exploratory ones and two that crashed, cost an estimated \$230 in judge and editor calls and under two GPU-hours.
+
+\textbf{Two exploratory runs.} Both were added on the day of the experiment and neither is part of the primary contrast. (i) \emph{Likelihood term.} The plan's risk section named likelihood displacement, in which the DPO margin grows while the revision's likelihood falls, and named its mitigation: add a negative log-likelihood term on the revisions. After the probe in Section~\ref{sec:eval} showed displacement in the anchored runs, we trained that variant once with seed 0: the anchored loss plus $\mu$ times the mean negative log-likelihood per token of the usable revisions. With no pilot, we set $\mu$ at step 1 so that this term's gradient norm equaled the GRPO term's, and held it fixed. (ii) \emph{Continuation.} The seed-0 standard and anchored runs were continued from their saved adapters for steps 9 to 16. The optimizer state had not been saved, so AdamW restarted at step 9, and the pool of 42 training requests was exhausted at step 11, after which requests repeated.
+
+\subsection{Evaluation}
+\label{sec:eval}
+After training, the starting checkpoint and the two trained models each wrote one response to every held-out prompt with identical sampling settings (temperature 0.7, nucleus 0.8, the same random seed).
+
+\textbf{Blind reading.} One reader, the author, read pairs of texts side by side. Each pair answered the same request, the two texts appeared in random left--right order, and the page did not show which system wrote which text. For each pair the reader chose the text that better serves the request's audience and purpose, without a checklist of flaws, or marked ``no real difference.'' Where the two texts were near-identical, as in the editor check, the page highlighted the words that differ in both columns alike. Three kinds of pair were read.
+\begin{itemize}
+\item \emph{Editor check} (\EditorCheckN{} pairs). A response from the starting checkpoint against \EditorModel{}'s edit of that response. This tests the assumption that the editor improves the policy's drafts.
+\item \emph{Primary contrast} (\ContrastN{} pairs). The anchored model's response against the standard model's response to the same held-out prompt.
+\item \emph{Against the starting checkpoint} (\ContrastN{} pairs). The seed-0 anchored model's response against the starting checkpoint's response to the same held-out prompt. We added this set after training, before unblinding any vote on a trained model, because the primary contrast alone cannot show whether training made the writing better or worse than no training.
+\end{itemize}
+For each kind we report the count of pairs won, the count marked no real difference, and the exact (Clopper--Pearson) 95\% binomial interval for the win rate among decided pairs. The plan's success criterion was a 95\% interval that excludes no difference. Applied here, the anchored condition succeeds if the interval for its win rate in the primary contrast excludes $1/2$. With \ContrastN{} pairs this requires at least \ContrastMinWins{} wins, so the study can detect only a very large effect.
+
+\textbf{Training diagnostics.} At each step we logged the mean output length in words and an estimate of how far the policy had moved from the start, the mean over fresh rollouts of $\log\pi_\theta(o\mid q)-\log\pi_{ref}(o\mid q)$ summed over each rollout's tokens, which is a Monte Carlo estimate of $D_{\mathrm{KL}}(\pi_\theta\,\|\,\pi_{ref})$ in nats per rollout \cite{gao2023scaling}. DPO can increase the preference for a revision while decreasing the probabilities of both the revision and the original, and each step uses different prompts, so per-step log-probabilities cannot show whether that happened. We therefore scored a fixed probe set after training: the editor-check drafts and their revisions, under the starting checkpoint and under each final model, reported as the change in mean log-probability per token. On the held-out outputs we also measured the share of each output's words that the editor changes when asked to edit it (one minus the matching-word ratio between the output and its edit). If anchoring moved the writer toward the editor, this share should fall.
+
+The judge and editor are both Claude models. Because they may favor the same writing habits, we evaluated writing quality separately from the training reward, using the blind votes.
+
+\subsection{Deviations from the pre-analysis plan}
+\label{sec:deviations}
+\begin{itemize}
+\item \emph{Editor.} \EditorModel{} with a fixed prompt replaced an open model fine-tuned on LAMP's expert edits.
+\item \emph{Judge.} \JudgeModel{} replaced Qwen3.8-27B, an open judge from the policy's family.
+\item \emph{Prompts.} Real user requests replaced LAMP's instructions and new prompts that state an audience, a purpose and a word limit. There is no word limit and no length penalty in the reward.
+\item \emph{Evaluation.} One blind reader, the author, replaced a panel of several readers plus English faculty. Pairwise choices with an exact binomial interval replaced menus of four ranked under a Plackett--Luce model with a length covariate, so the analysis does not adjust for length. The plan's five open frontier models were not sampled.
+\item \emph{Editor check.} One reader and \EditorCheckN{} pairs replaced two readers and 30 pairs. The check was read while training was running, before the reader had seen any trained output, so it did not gate training as the plan required.
+\item \emph{Runs.} Two seeds per condition, as planned, but only the first seed's outputs form the primary contrast. The anchored runs were relaunched from step 1 after the first attempt ran out of GPU memory at step 3; the relaunch computes the same loss in smaller chunks.
+\item \emph{Hyperparameters.} There was no pilot. $\lambda$, $\beta$, the learning rate and the step count were set once, in advance, without tuning. GRPO used one on-policy update per batch, which makes the plan's clip-higher setting inactive, and no KL penalty.
+\item \emph{Scale.} Training ran for \NumSteps{} steps of \RolloutsPerStep{} rollouts, far fewer than the plan's budgeted runs.
+\end{itemize}
+
+\section{Results and discussion}
+
+\textbf{Blind reading.} I preferred \EditorModel{}'s revision to the starting checkpoint's draft in \EditorCheckWins{} of \EditorCheckN{} pairs (Table~\ref{tab:votes}). \PrimaryVotesSentence{}
+
+One user asked for ``a small paragraph about wes anderson's use of symmetry in his films.'' The standard model wrote that Anderson ``transforms mundane settings into stylized tableaux that evoke a nostalgic, storybook quality.'' The anchored model wrote, ``He frames his shots with perfect balance, often placing characters and objects in the exact center of the screen.'' I chose the anchored paragraph in the blind reading. Its description of where Anderson places a character gives the reader something to look for on screen.
+
+\begin{table}[t]
+\centering
+\caption{Blind pairwise votes by one reader. ``First'' counts pairs in which the first-named text was preferred, ``Second'' the other text, ``Tie'' pairs marked no real difference, and ``Unread'' pairs without a recorded vote. Intervals are exact (Clopper--Pearson) 95\% binomial intervals for the first-named text's win rate among decided pairs. For one held-out request, the seed-0 anchored model's output and the starting checkpoint's output both reached the token cap unfinished; the anchored model lost that pair in both of its sets.}
+\label{tab:votes}
+\small
+\resizebox{\linewidth}{!}{\input{votes_table}}
+\end{table}
+
+\textbf{Diagnostics.} Table~\ref{tab:diag} describes the held-out outputs and Figure~\ref{fig:diag} shows the training curves.
+
+On the rollouts sampled for step eight, the KL estimate was \KLStd{} nats per rollout in the two standard runs and \KLAnch{} in the two anchored runs.
+
+Both conditions shortened the outputs. The starting checkpoint's held-out outputs averaged \LenBase{} words, the standard models' \LenStd{}, and the anchored models' \LenAnch{}.
+
+On the fixed probe, both anchored models assigned a lower mean log-probability per token to the starting checkpoint's drafts after training: a decrease of 0.41 nats for seed 0 and 0.43 for seed 1. The revisions also fell on average, by 0.07 and 0.09 nats per token, respectively, although individual revisions gained probability (2 of 11 for seed 0 and 3 of 11 for seed 1). The preference margin grew on all 11 pairs in both seeds. The standard models also lowered the drafts' mean log-probability (by 0.12 and 0.13 nats per token) and the revisions' (by 0.08 and 0.03). When asked to edit fresh outputs, the editor changed a similar share of words across conditions (Table~\ref{tab:diag}).
+
+Each reward is a win rate against rollouts in the same group, so its mean is 0.5 at every step by construction and it cannot show progress. The judge reversed its choice in the two presentation orders on 37 to 48 of the 256 pairs per run. Between 22 and 26 of each run's 256 training rollouts reached the token cap unfinished.
+
+\textbf{Exploratory runs.} With the likelihood term ($\mu=0.38$), the seed-0 model after eight steps had lowered the mean log-probability per token of the probe drafts by 0.51 nats per token and the probe revisions by 0.15, so the revisions became less likely than under plain anchoring (0.07). Continuing seed 0 to 16 steps raised the anchored model's KL estimate from 48.4 to 112.0 nats per rollout and the standard model's from 29.4 to 47.9. On the probe, the 16-step anchored model lowered drafts by 0.64 and revisions by 0.24, against 0.08 and 0.03 for the 16-step standard model. The probe uses the same drafts and edits at every checkpoint. Its scores tell us how training changed the probability of those texts, rather than how the editor would revise a newly sampled draft.
+
+\begin{table}[t]
+\centering
+\caption{Held-out outputs of the three systems; for the trained systems, seed 0 / seed 1. ``Words'' is the mean word count over \NumEvalPrompts{} outputs. ``Share edited'' is the mean share of an output's words that \EditorModel{} changes when asked to edit it, over the outputs that finished within the token cap. ``KL estimate'' is the mean of $\log\pi_\theta(o\mid q)-\log\pi_{ref}(o\mid q)$, in nats per rollout, over the final training step's rollouts, which were sampled before that step's update.}
+\label{tab:diag}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+System & Words & Share edited & KL estimate \\
+\midrule
+Starting checkpoint & \LenBase{} & \EditShareBase{} & 0 \\
+Standard (GRPO) & 144 / 152 & 0.13 / 0.15 & 29.4 / 24.8 \\
+Anchored (GRPO + DPO toward edits) & 130 / 129 & 0.14 / 0.19 & 48.4 / 51.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/training_diagnostics.pdf}{%
+  \includegraphics[width=\linewidth]{figures/training_diagnostics.pdf}%
+}{%
+  \fbox{\parbox{0.9\linewidth}{\centering\vspace{1.5em}\textbf{[TBD: figures/training\_diagnostics.pdf]}\vspace{1.5em}}}%
+}
+\caption{Training diagnostics by step (solid: seed 0, including its exploratory continuation from step 9 to 16; dashed: seed 1). Left: the KL estimate from the starting checkpoint. Middle: mean rollout length in words; each step uses different prompts, the same in every run, so compare conditions within a step. Right: the DPO loss in the anchored condition, which starts at $\log 2$ (dotted line).}
+\label{fig:diag}
+\end{figure}
+
+\textbf{Limitations.} I designed the experiment and cast all the votes. Before I read the pairs involving trained models, I knew the systems' mean output lengths, so length could have given away which system wrote a text, especially in the comparison with the starting checkpoint. I chose the shorter text in \ShorterPrimary{} decided primary pairs and in all 12 pairs against the starting checkpoint. The votes alone cannot separate a preference for concision from a preference for anything else that changed with training.
+
+\section{Conclusion and future work}
+
+I preferred most of the editor's revisions. On new writing I chose the anchored model more often under both training seeds, but neither seed's interval excluded a win rate of $1/2$. At the learning rate and loss weight we used, the anchored models increased their preference margins on the probe chiefly by assigning lower probability to the original drafts. In a pilot I would track the probabilities of drafts and revisions separately while choosing the loss weight and learning rate. The next test of the original hypothesis would use the planned editor trained on expert edits, check its revisions with readers before training, and have several readers compare the trained models' writing with length included in the analysis.
+
+Code, prompts, outputs and votes: \url{\RepoURL}.
+
+\label{endbody}
+\begin{thebibliography}{99}
+\bibitem{chakrabarty2025salvaged} T.~Chakrabarty, P.~Laban, C.-S.~Wu. Can AI writing be salvaged? Mitigating idiosyncrasies and improving human-AI alignment in the writing process through edits. CHI 2025. arXiv:2409.14509.
+\bibitem{chakrabarty2025slop} T.~Chakrabarty, P.~Laban, C.-S.~Wu. AI-Slop to AI-Polish? Aligning language models through edit-based writing rewards and test-time computation. COLM 2025. arXiv:2504.07532.
+\bibitem{grpo} Z.~Shao et al. DeepSeekMath: Pushing the limits of mathematical reasoning in open language models. arXiv:2402.03300, 2024.
+\bibitem{dpo} R.~Rafailov et al. Direct preference optimization: Your language model is secretly a reward model. NeurIPS 2023. arXiv:2305.18290.
+\bibitem{writingzero} R.~Jia et al. Writing-Zero: Bridge the gap between non-verifiable tasks and verifiable rewards. arXiv:2506.00103, 2025.
+\bibitem{gao2023scaling} L.~Gao, J.~Schulman, J.~Hilton. Scaling laws for reward model overoptimization. ICML 2023. arXiv:2210.10760.
+\bibitem{olmo3} Olmo Team. Olmo 3. arXiv:2512.13961, 2025.
+\bibitem{qwen35} Qwen Team. Qwen3.5-9B model card. \url{https://huggingface.co/Qwen/Qwen3.5-9B}, 2026.
+\bibitem{dsv4} DeepSeek-AI. DeepSeek-V4: Towards highly efficient million-token context intelligence. arXiv:2606.19348, 2026.
+\bibitem{kimik3} Kimi Team. Kimi K3: Open frontier intelligence. arXiv:2607.24653, 2026.
+\bibitem{glm5} GLM Team. GLM-5 technical report. arXiv:2602.15763, 2026.
+\bibitem{ling2} Ling Team, Inclusion AI. Every activation boosted: Scaling general reasoner to 1 trillion open language foundation (Ling 2.0). arXiv:2510.22115, 2025.
+\bibitem{step35} A.~Huang et al. Step 3.5 Flash: Open frontier-level intelligence with 11B active parameters. arXiv:2602.10604, 2026.
+\bibitem{mistrallarge4} Mistral AI. Mistral Large 4. Technical report, 2026. \url{https://www.alphaxiv.org/abs/2611.mistral-large-4.pdf}.
+\bibitem{ministral3} A.~H.~Liu et al. Ministral 3. arXiv:2601.08584, 2026.
+\bibitem{qwen3} A.~Yang et al. Qwen3 technical report. arXiv:2505.09388, 2025.
+\bibitem{minimaxm2} A.~Chen et al. The MiniMax-M2 series: Mini activations unleashing max real-world intelligence. arXiv:2605.26494, 2026.
+\bibitem{mimov26} LLM-Core Xiaomi. MiMo-V2.6: Scaling reinforcement learning towards self-improvement. Technical report, 2026. \url{https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-RL/blob/main/MiMo_V2_6_technical_report.pdf}.
+\bibitem{inkling} Thinking Machines Lab. Inkling: Our open-weights model. \url{https://thinkingmachines.ai/news/introducing-inkling/}, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Disclosures}
+
+\subsection{Integrity statement}
+My pre-analysis plan committed me to evaluate results against its primary comparison and success criterion, to report results that do not support the hypothesis, and to identify every variation from the planned methods. This manuscript reports the primary comparison between the anchored and standard conditions and states the outcome whether or not it favors my method. I did not meet the plan's schedule, and the study here differs from the plan in its editor, judge, prompts, reader panel, tuning and scale. Section~\ref{sec:deviations} lists each difference, and the introduction states how replacing the fine-tuned editor with \EditorModel{} narrows what the study can claim. Every number in the Results section comes from the released logs and votes. No result was removed, and no automatic score is presented as evidence of writing quality. The blind votes are mine alone, and I cast them on a page that hid which system wrote each text.
+
+\subsection{Reflection on AI use}
+AI helped me find the papers and model reports cited above and digest the processes within them. AI also helped me learn some background knowledge necessary to understand the things going on. There was a lot to be confused about, so I would chat with Claude to figure out my questions. I also used AI to format the manuscript in NeurIPS style, and help with some of the LaTeX. I wrote most of the training and evaluation code myself, with AI helping me debug when I got stuck. AI helped me learn how to use Modal. The research question and the edit-anchoring idea came out of course lectures and my own notes. The research decisions were all done by me, and my changes from the pre-analysis plan were also chosen by myself. Overall, AI helped speed up my ability to execute the project end to end and helped my learning.
+
+\subsection{Impact statement}
+The method gives an open model a proprietary editor's revisions to imitate. On a request for a short explanation, an editor can cut a long introduction and get to the point sooner. On a personal note, the same preference for cutting could remove the phrase that sounds most like the sender. If several developers trained writers on the same editor's preferences, their models could start to sound more alike even when their users wanted different voices. The prompts in this study come from real users of WildChat-1M and LMArena-100k. Releasing the requests alongside the responses preserves details that users included, but it also lets a reader see whom each piece was meant for and judge whether the revision served that person. The only reader was me, so no participants were recruited. The release includes my votes so that others can compare their judgments with mine on the same drafts.
+
+\end{document}

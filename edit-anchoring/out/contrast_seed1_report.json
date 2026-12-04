@@ -1,0 +1,110 @@
+{
+ "n_voted": 12,
+ "n_pairs": 12,
+ "wins": {
+  "anchored": 8,
+  "standard": 4
+ },
+ "chose_shorter": [
+  9,
+  12
+ ],
+ "rows": [
+  {
+   "id": "wc_89a84d3124",
+   "winner": "anchored",
+   "words_a": 57,
+   "words_b": 65,
+   "chose_shorter": false
+  },
+  {
+   "id": "arena_ae31c2e1fb",
+   "winner": "standard",
+   "words_a": 271,
+   "words_b": 254,
+   "chose_shorter": false
+  },
+  {
+   "id": "wc_2bcbfcf322",
+   "winner": "standard",
+   "words_a": 413,
+   "words_b": 331,
+   "chose_shorter": true
+  },
+  {
+   "id": "arena_e3532b41e1",
+   "winner": "standard",
+   "words_a": 106,
+   "words_b": 120,
+   "chose_shorter": false
+  },
+  {
+   "id": "wc_6dafb8b351",
+   "winner": "anchored",
+   "words_a": 107,
+   "words_b": 81,
+   "chose_shorter": true
+  },
+  {
+   "id": "wc_59edb999d2",
+   "winner": "anchored",
+   "words_a": 54,
+   "words_b": 79,
+   "chose_shorter": true
+  },
+  {
+   "id": "wc_8d511a4086",
+   "winner": "anchored",
+   "words_a": 417,
+   "words_b": 250,
+   "chose_shorter": true
+  },
+  {
+   "id": "wc_41c6229c68",
+   "winner": "standard",
+   "words_a": 46,
+   "words_b": 62,
+   "chose_shorter": true
+  },
+  {
+   "id": "wc_f3cb8c74af",
+   "winner": "anchored",
+   "words_a": 148,
+   "words_b": 61,
+   "chose_shorter": true
+  },
+  {
+   "id": "arena_60a103d3a5",
+   "winner": "anchored",
+   "words_a": 91,
+   "words_b": 60,
+   "chose_shorter": true
+  },
+  {
+   "id": "arena_ef7bc36e54",
+   "winner": "anchored",
+   "words_a": 44,
+   "words_b": 62,
+   "chose_shorter": true
+  },
+  {
+   "id": "arena_d8aa8dec5f",
+   "winner": "anchored",
+   "words_a": 97,
+   "words_b": 99,
+   "chose_shorter": true
+  }
+ ],
+ "anchored_share_of_decided": [
+  8,
+  12,
+  0.349,
+  0.901
+ ],
+ "standard_share_of_decided": [
+  4,
+  12,
+  0.099,
+  0.651
+ ]
+}
